@@ -13,9 +13,9 @@ except ImportError:
 
 # ==================== 用户配置区域 ====================
 # 1. 扫描与过滤配置
-# 扫描的 goodsId 范围（60000 到 76000 覆盖绝大部分优衣库在线商品）
-START_ID = 60000
-END_ID = 76000
+# 扫描的 goodsId 范围（1 到 80000 覆盖优衣库中国区全部活跃 SPU 并在未来发布新品时自动跟进）
+START_ID = 1
+END_ID = 80000
 
 # 并发扫描的线程数（建议 20-50 之间，CDN 具有高并发承载力）
 MAX_WORKERS = 40
@@ -58,19 +58,12 @@ is_initial_run = True
 
 def safe_print(msg):
     """
-    终端输出字符安全适配，防止 Windows GBK 命令行打印 ® 或特殊字符时产生 UnicodeEncodeError 崩溃。
+    因为 sys.stdout 已被重配置为 utf-8，可安全直接打印。
     """
     try:
         print(msg)
-    except UnicodeEncodeError:
-        try:
-            enc = sys.stdout.encoding or 'gbk'
-            print(msg.encode(enc, errors='replace').decode(enc))
-        except Exception:
-            try:
-                print(msg.encode('ascii', errors='backslashreplace').decode('ascii'))
-            except Exception:
-                pass
+    except Exception:
+        pass
 
 def trigger_alert(sku_id, name, size, color, stock_qty):
     message_title = "[优衣库补货提醒]"
@@ -317,6 +310,12 @@ def run_scan_cycle():
         safe_print(">> 第一轮系统建档初始化完成，正式进入无货->有货补货监听状态...")
 
 def main():
+    # 强制将标准输出流配置为 UTF-8 编码，防止 Windows 管道重定向时字符集损坏
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
     safe_print("*"*60)
     safe_print("      优衣库全商城防风控智能补货监控提醒系统 (多线程版)")
     safe_print("*"*60)
